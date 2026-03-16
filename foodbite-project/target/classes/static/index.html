@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodBite Bistro - Delicious Food Online</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <a href="index.html" class="logo">
+            <i class="fa-solid fa-utensils"></i> FoodBite
+        </a>
+        <div class="nav-links">
+            <a href="index.html" class="active">Home</a>
+            <a href="menu.html">Menu</a>
+            <a href="orders.html">My Orders</a>
+            <a href="cart.html" class="cart-icon">
+                <i class="fa-solid fa-cart-shopping"></i>
+                <span class="cart-badge" id="cart-count">0</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-content">
+            <h1 class="hero-title">Experience the <span>Magic</span><br>of Great Food</h1>
+            <p class="hero-desc">Food is not just about eating. It is about enjoying flavors, sharing moments, and creating memories. At FoodBite Bistro we serve delicious burgers, pizzas, sandwiches and more.</p>
+            <a href="menu.html" class="btn btn-primary">Explore Menu <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+        <div class="hero-image">
+            <!-- Using an attractive food composite image -->
+            <img src="https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&q=80&w=1000" alt="Delicious Food Bowl">
+        </div>
+    </section>
+
+    <!-- Gallery Section -->
+    <section class="gallery-section">
+        <h2 class="section-title">Our Favorites</h2>
+        <div class="gallery-grid">
+            <div class="gallery-item">
+                <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&q=80&w=600" alt="Burger">
+                <div class="gallery-overlay">
+                    <h3>Juicy Burgers</h3>
+                </div>
+            </div>
+            <div class="gallery-item">
+                <img src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&q=80&w=600" alt="Pizza">
+                <div class="gallery-overlay">
+                    <h3>Wood-fired Pizzas</h3>
+                </div>
+            </div>
+            <div class="gallery-item">
+                <img src="https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&q=80&w=600" alt="Pasta">
+                <div class="gallery-overlay">
+                    <h3>Authentic Pasta</h3>
+                </div>
+            </div>
+            <div class="gallery-item">
+                <img src="https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&q=80&w=600" alt="Sandwich">
+                <div class="gallery-overlay">
+                    <h3>Gourmet Sandwiches</h3>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // Update cart badge from local storage
+        function updateCartBadge() {
+            const cart = JSON.parse(localStorage.getItem('foodbite_cart')) || [];
+            let totalItems = 0;
+            cart.forEach(item => totalItems += item.quantity);
+            document.getElementById('cart-count').innerText = totalItems;
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', updateCartBadge);
+    </script>
+</body>
+</html>

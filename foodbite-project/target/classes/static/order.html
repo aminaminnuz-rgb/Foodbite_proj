@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodBite Bistro - Place Order</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        .order-container {
+            max-width: 600px;
+            margin: 40px auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        #foodPreview {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        #foodImg {
+            max-width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 10px;
+            display: none;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .submit-btn {
+            background-color: var(--primary-color, #e74c3c);
+            color: #fff;
+            border: none;
+            padding: 12px 20px;
+            font-size: 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+        }
+
+        .submit-btn:hover {
+            background-color: #c0392b;
+        }
+
+        #message {
+            text-align: center;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <a href="index.html" class="logo">
+            <i class="fa-solid fa-utensils"></i> FoodBite
+        </a>
+
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="menu.html">Menu</a>
+            <a href="cart.html" class="cart-icon">
+                <i class="fa-solid fa-cart-shopping"></i>
+            </a>
+        </div>
+    </nav>
+
+    <div class="order-container">
+
+        <h1 style="text-align: center; margin-bottom: 20px;">
+            Place Your Order (Quick)
+        </h1>
+
+        <form id="orderForm">
+
+            <div class="form-group">
+                <label for="customerName">Your Name:</label>
+                <input type="text" id="customerName" required placeholder="Enter full name">
+            </div>
+
+            <div class="form-group">
+                <label for="foodItem">Food Item:</label>
+
+                <select id="foodItem" required>
+                    <option value="">-- Select Food --</option>
+
+                    <option value="Classic Burger"
+                        data-price="199"
+                        data-img="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&q=80&w=800">
+                        Classic Burger (₹199)
+                    </option>
+
+                    <option value="Margherita Pizza"
+                        data-price="299"
+                        data-img="https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&q=80&w=800">
+                        Margherita Pizza (₹299)
+                    </option>
+
+                    <option value="Penne Alfredo Pasta"
+                        data-price="249"
+                        data-img="https://images.unsplash.com/photo-1645112411341-6c4fd023714a?auto=format&fit=crop&q=80&w=800">
+                        Penne Alfredo Pasta (₹249)
+                    </option>
+
+                    <option value="Chicken Sandwich"
+                        data-price="179"
+                        data-img="https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&q=80&w=800">
+                        Chicken Sandwich (₹179)
+                    </option>
+
+                </select>
+            </div>
+
+            <!-- Food image preview -->
+            <div id="foodPreview">
+                <img id="foodImg" src="" alt="Food Preview">
+            </div>
+
+            <div class="form-group">
+                <label for="quantity">Quantity:</label>
+                <input type="number" id="quantity" min="1" value="1" required>
+            </div>
+
+            <button type="submit" class="submit-btn" id="submitBtn">
+                Order Now
+            </button>
+
+            <div id="message"></div>
+
+        </form>
+
+    </div>
+
+<script>
+
+const foodSelect = document.getElementById('foodItem');
+const foodImg = document.getElementById('foodImg');
+
+foodSelect.addEventListener('change', function() {
+
+    const selectedOption = this.options[this.selectedIndex];
+    const imgSrc = selectedOption.getAttribute('data-img');
+
+    if(imgSrc) {
+        foodImg.src = imgSrc;
+        foodImg.style.display = 'inline-block';
+    } else {
+        foodImg.style.display = 'none';
+    }
+
+});
+
+document.getElementById('orderForm').addEventListener('submit', async function(e) {
+
+    e.preventDefault();
+
+    const btn = document.getElementById('submitBtn');
+    const msg = document.getElementById('message');
+    const selectedOption = foodSelect.options[foodSelect.selectedIndex];
+
+    if (!selectedOption.value) return;
+
+    const customerName = document.getElementById('customerName').value;
+    const foodItemText = selectedOption.value;
+    const price = parseInt(selectedOption.getAttribute('data-price'));
+    const quantity = parseInt(document.getElementById('quantity').value);
+    const totalPrice = price * quantity;
+
+    const orderPayload = {
+        customerName: customerName,
+        foodItem: `${foodItemText} (x${quantity})`,
+        quantity: quantity,
+        totalPrice: totalPrice
+    };
+
+    btn.disabled = true;
+    btn.innerText = "Processing...";
+
+    try {
+
+        const response = await fetch('/orders', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(orderPayload)
+        });
+
+        if (response.ok) {
+
+            window.location.href = 'success.html';
+
+        } else {
+
+            msg.style.color = "red";
+            msg.innerText = "Error placing order. Please try again.";
+            btn.disabled = false;
+            btn.innerText = "Order Now";
+
+        }
+
+    } catch (error) {
+
+        console.error("Error:", error);
+
+        msg.style.color = "red";
+        msg.innerText = "Server error. Is backend running?";
+
+        btn.disabled = false;
+        btn.innerText = "Order Now";
+    }
+
+});
+
+</script>
+
+</body>
+</html>

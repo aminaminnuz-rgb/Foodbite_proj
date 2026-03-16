@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodBite Bistro - My Orders</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .orders-container {
+            max-width: 800px;
+            margin: 40px auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .search-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        .search-section input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        .search-btn {
+            background-color: var(--primary-color, #ff6b6b);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .order-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .order-table th, .order-table td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+        .order-table th {
+            background-color: #f8f9fa;
+        }
+        .no-orders {
+            text-align: center;
+            padding: 40px;
+            color: #777;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="index.html" class="logo">
+            <i class="fa-solid fa-utensils"></i> FoodBite
+        </a>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="menu.html">Menu</a>
+            <a href="orders.html" class="active">My Orders</a>
+            <a href="cart.html" class="cart-icon">
+                <i class="fa-solid fa-cart-shopping"></i>
+            </a>
+        </div>
+    </nav>
+
+    <div class="orders-container">
+        <h1>My Orders</h1>
+        <p>Enter your name to view your order history.</p>
+        
+        <div class="search-section">
+            <input type="text" id="customerName" placeholder="Enter your full name">
+            <button class="search-btn" onclick="fetchOrders()">Find Orders</button>
+        </div>
+
+        <div id="resultsArea">
+            <div class="no-orders">Enter your name above to see your orders.</div>
+        </div>
+    </div>
+
+    <script>
+        async function fetchOrders() {
+            const name = document.getElementById('customerName').value.trim();
+            const resultsArea = document.getElementById('resultsArea');
+
+            if (!name) {
+                alert('Please enter a name');
+                return;
+            }
+
+            resultsArea.innerHTML = '<div class="no-orders">Searching...</div>';
+
+            try {
+                const response = await fetch(`/orders/${encodeURIComponent(name)}`);
+                if (response.ok) {
+                    const orders = await response.json();
+                    displayOrders(orders);
+                } else {
+                    resultsArea.innerHTML = '<div class="no-orders" style="color: red;">Error fetching orders.</div>';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                resultsArea.innerHTML = '<div class="no-orders" style="color: red;">Server error.</div>';
+            }
+        }
+
+        function displayOrders(orders) {
+            const resultsArea = document.getElementById('resultsArea');
+            
+            if (orders.length === 0) {
+                resultsArea.innerHTML = '<div class="no-orders">No orders found for this name.</div>';
+                return;
+            }
+
+            let html = `
+                <table class="order-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Food Item</th>
+                            <th>Total Price</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            orders.forEach(order => {
+                const date = order.createdAt ? new Date(order.createdAt).toLocaleString() : 'N/A';
+                html += `
+                    <tr>
+                        <td>#${order.id}</td>
+                        <td>${order.foodItem}</td>
+                        <td>₹${order.totalPrice}</td>
+                        <td>${date}</td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+            resultsArea.innerHTML = html;
+        }
+    </script>
+</body>
+</html>

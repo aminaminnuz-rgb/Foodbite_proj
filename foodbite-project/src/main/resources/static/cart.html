@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cart - FoodBite Bistro</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <a href="index.html" class="logo">
+            <i class="fa-solid fa-utensils"></i> FoodBite
+        </a>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="menu.html">Menu</a>
+            <a href="cart.html" class="active cart-icon">
+                <i class="fa-solid fa-cart-shopping"></i>
+                <span class="cart-badge" id="cart-count">0</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Cart Section -->
+    <div class="cart-container">
+        <h2 style="font-size: 2rem; margin-bottom: 2rem; border-bottom: 2px solid var(--border-color); padding-bottom: 1rem;">Your Cart</h2>
+        
+        <div id="cart-items">
+            <!-- Items injected by JS -->
+        </div>
+
+        <div id="cart-summary" style="display: none;">
+            <div class="cart-summary">
+                <div class="cart-total">
+                    Total Amount: <span id="total-price">₹0</span>
+                </div>
+            </div>
+            
+            <div class="checkout-form">
+                <h3>Delivery Details</h3>
+                <div class="form-group" style="margin-top: 1rem;">
+                    <label for="customerName">Your Name</label>
+                    <input type="text" id="customerName" class="form-control" placeholder="Enter your full name" required>
+                </div>
+                <button class="btn btn-primary" style="width: 100%; font-size: 1.1rem; padding: 1rem;" onclick="placeOrder()" id="place-btn">
+                    Place Order Now
+                </button>
+                <div id="order-error" style="color: red; margin-top: 1rem; text-align: center; display: none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let cart = JSON.parse(localStorage.getItem('foodbite_cart')) || [];
+
+        function updateCartBadge() {
+            let totalItems = 0;
+            cart.forEach(item => totalItems += item.quantity);
+            document.getElementById('cart-count').innerText = totalItems;
+        }
+
+        function saveCart() {
+            localStorage.setItem('foodbite_cart', JSON.stringify(cart));
+            updateCartBadge();
+            renderCart();
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items');
+            const summary = document.getElementById('cart-summary');
+            
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-cart">
+                        <i class="fa-solid fa-basket-shopping"></i>
+                        <h3>Your cart is empty</h3>
+                        <p style="margin-top: 1rem; margin-bottom: 2rem;">Looks like you haven't added any delicious food yet.</p>
+                        <a href="menu.html" class="btn btn-primary">Browse Menu</a>
+                    </div>
+                `;
+                summary.style.display = 'none';
+                return;
+            }
+
+            container.innerHTML = '';
+            let total = 0;
+
+            cart.forEach((item, index) => {
+                const itemTotal = item.price * item.quantity;
+                total += itemTotal;
+
+                container.innerHTML += `
+                    <div class="cart-item">
+                        <div style="width: 80px; height: 80px; border-radius: 10px; overflow: hidden; margin-right: 1.5rem;">
+                            <img src="${item.imageUrl || 'https://via.placeholder.com/80'}" style="width: 100%; height: 100%; object-fit: cover;">
+                        </div>
+                        <div class="cart-item-info">
+                            <div class="cart-item-name">${item.name}</div>
+                            <div class="cart-item-price">₹${item.price}</div>
+                        </div>
+                        <div class="cart-item-actions">
+                            <div class="quantity-control">
+                                <button class="qty-btn" onclick="updateQty(${index}, -1)">-</button>
+                                <input type="text" class="qty-input" value="${item.quantity}" readonly>
+                                <button class="qty-btn" onclick="updateQty(${index}, 1)">+</button>
+                            </div>
+                            <div class="cart-item-total">₹${itemTotal}</div>
+                            <button class="remove-btn" onclick="removeItem(${index})">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('total-price').innerText = `₹${total}`;
+            summary.style.display = 'block';
+        }
+
+        function updateQty(index, change) {
+            cart[index].quantity += change;
+            if (cart[index].quantity < 1) {
+                cart.splice(index, 1); // remove if goes below 1
+            }
+            saveCart();
+        }
+
+        function removeItem(index) {
+            cart.splice(index, 1);
+            saveCart();
+        }
+
+        async function placeOrder() {
+            const nameInput = document.getElementById('customerName').value.trim();
+            const errorDiv = document.getElementById('order-error');
+            const btn = document.getElementById('place-btn');
+            
+            if (!nameInput) {
+                errorDiv.innerText = "Please enter your name.";
+                errorDiv.style.display = "block";
+                return;
+            }
+
+            if (cart.length === 0) return;
+
+            errorDiv.style.display = "none";
+            btn.innerText = "Processing...";
+            btn.disabled = true;
+
+            // Prepare order object matching backend entity
+            let itemsStringChunks = [];
+            let totalQty = 0;
+            let totalAmt = 0;
+
+            cart.forEach(item => {
+                itemsStringChunks.push(`${item.name} (x${item.quantity})`);
+                totalQty += item.quantity;
+                totalAmt += (item.price * item.quantity);
+            });
+
+            const orderPayload = {
+                customerName: nameInput,
+                foodItem: itemsStringChunks.join(", "),
+                quantity: totalQty,
+                totalPrice: totalAmt
+            };
+
+            try {
+                const response = await fetch('/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(orderPayload)
+                });
+
+                if (response.ok) {
+                    // Clear cart and redirect
+                    localStorage.removeItem('foodbite_cart');
+                    window.location.href = 'success.html';
+                } else {
+                    throw new Error("Failed to place order");
+                }
+            } catch (error) {
+                console.error("Order error:", error);
+                errorDiv.innerText = "An error occurred while placing your order. Please try again.";
+                errorDiv.style.display = "block";
+                btn.innerText = "Place Order Now";
+                btn.disabled = false;
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            updateCartBadge();
+            renderCart();
+        });
+    </script>
+</body>
+</html>
